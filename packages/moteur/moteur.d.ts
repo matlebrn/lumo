@@ -61,7 +61,7 @@ export function ecrireYM(i: number): string;
 export function mensualite(capital: number, taux: number, mois: number): number;
 export function parMois(f: Flux): number;
 export function simuler(etat: EtatSimulation, maintenant?: Date): Simulation;
-export function analyser(operations: Operation[], flux: Flux[], maintenant?: Date): { reguliers: any[]; suggestions: any[]; courant: number | null };
+export function analyser(operations: Operation[], flux: Flux[], maintenant?: Date, comptes?: Compte[]): { reguliers: any[]; suggestions: any[]; courant: number | null };
 export function cle(libelle?: string | null): string;
 export function categorie(o: Operation | string, regles?: Regles): string;
 export function genre(c: Compte): TypeCompte;

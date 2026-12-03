@@ -347,3 +347,28 @@ test('analyse de la paie : jour habituel, habituelle, prime, prochaine', () => {
   assert.equal(P.primes.length, 1); assert.equal(P.primes[0].enPlus, 600);
   assert.equal(P.prochaine.slice(0, 7), '2026-11');
 });
+
+test('virements à son nom ou vers une autre banque : mis de côté, pas des dépenses ; un proche n’est pas une paie', () => {
+  const M = require('../packages/moteur/moteur.js');
+  const comptes = [
+    { id: 'p', nom: 'MR JEAN DUPONT', type: 'courant', solde: 100 },
+    { id: 'j', nom: 'MR JEAN DUPONT OU MME CLAIRE MARTIN', type: 'courant', solde: 100 },
+  ];
+  const ops = [];
+  for (const m of ['2026-08', '2026-09', '2026-10', '2026-11']) {
+    ops.push({ id: m + 'a', date: `${m}-10`, montant: 1500, libelle: 'VIR SEPA SARL TRANSPORTS ROBIN', compte_id: 'p' });
+    ops.push({ id: m + 'b', date: `${m}-26`, montant: 1900, libelle: 'VIR SEPA MME CLAIRE MARTIN', compte_id: 'j' });
+    ops.push({ id: m + 'c', date: `${m}-12`, montant: -300, libelle: 'VIR SEPA M DUPONT JEAN', compte_id: 'p' });
+    ops.push({ id: m + 'd', date: `${m}-13`, montant: -200, libelle: 'VIR SEPA MAT BOURSORAMA', compte_id: 'p' });
+    ops.push({ id: m + 'e', date: `${m}-05`, montant: -700, libelle: 'VIR INST SCI LES TILLEULS', compte_id: 'j' });
+  }
+  const L = M.marquerInternes(ops, comptes);
+  const de = (id) => L.find((o) => o.id === id);
+  assert.equal(de('2026-09c').interne, true); assert.equal(de('2026-09c').versEpargne, true);
+  assert.equal(de('2026-09d').versEpargne, true);
+  assert.equal(M.categorie(ops[4]), 'logement');
+  const paie = M.analysePaie(ops, comptes, new Date('2026-12-03'));
+  assert.equal(paie.nom, 'Sarl Transports Robin');
+  const b = M.bilan({ comptes, operations: ops, flux: [] }, new Date('2026-12-03'));
+  assert.equal(b.mois.find((m) => m.mois === '2026-10').misDeCote, 500);
+});

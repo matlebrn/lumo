@@ -182,8 +182,10 @@
   const joli = (c) => c.toLowerCase().replace(/(^|\s)\S/g, (m) => m.toUpperCase());
   const mediane = (a) => { const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
-  function analyser(operations, fluxConnus, maintenant) {
+  function analyser(operations, fluxConnus, maintenant, comptes) {
     const t0 = ym(maintenant || new Date());
+    // les virements entre ses comptes (ou mis de côté ailleurs) ne sont ni des dépenses ni des revenus
+    if (comptes) operations = marquerInternes(operations || [], comptes).filter((o) => !o.interne).map((o) => ({ ...o, date: iso(o.d) }));
     const groupes = new Map();
     for (const o of operations || []) {
       const i = lireYM(o.date); if (i == null || i < t0 - 6 || i > t0) continue;
@@ -218,28 +220,29 @@
   const MAJ = (t) => String(t || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   // [id, nom, groupe (besoin : on ne peut guère s'en passer ; envie : on choisit), repère dans le libellé]
   const CATEGORIES = [
-    ['frais', 'Frais bancaires', 'besoin', /\bFRAIS\b|COTIS|COMMISSION|AGIOS|INTERETS? DEBIT|INT DEBIT|\bREJET\b|\bOPPOSITION\b/],
+    ['frais', 'Frais bancaires', 'besoin', /\bFRAIS\b|OFFRE CONFORT|FORMULE (FAMILLE )?CONFORT|\bCOTIS|COMMISSION|AGIOS|INTERETS? DEBIT|INT DEBIT|\bREJET\b|\bOPPOSITION\b/],
     ['retraits', 'Retraits', 'envie', /RETRAIT|\bDAB\b|\bGAB\b/],
     ['credits', 'Crédits', 'besoin', /ECHEANCE PRET|\bPRET\b|COFIDIS|CETELEM|SOFINCO|\bFLOA\b|\bONEY\b|FRANFINANCE|YOUNITED|CREDIT (AUTO|CONSO|IMMO|RENOUV)|LOCATION LONGUE|\bLOA\b|\bLLD\b|PAIEMENT EN \d|PAYPAL 4X|KLARNA|ALMA/],
     ['impots', 'Impôts', 'besoin', /IMPOT|DGFIP|TRESOR PUBLIC|FINANCES PUBLIQUES|AMENDE|\bANTAI\b/],
     ['assurances', 'Assurances et mutuelle', 'besoin', /ASSURANCE|ASSUR\b|MAIF|MACIF|MATMUT|\bAXA\b|GROUPAMA|ALLIANZ|AREAS|\bMMA\b|\bGMF\b|MUTUELLE|HARMONIE|MALAKOFF|AG2R|APRIL|LUKO|\bPACIFICA\b/],
-    ['logement', 'Logement et énergie', 'besoin', /LOYER|\bEDF\b|ENGIE|TOTALENERGIES|EKWATEUR|VATTENFALL|OHM ENERGIE|MINT ENERGIE|VEOLIA|SUEZ|SAUR|\bEAU\b|SYNDIC|FONCIA|NEXITY|CITYA|OFFICE HLM|HABITAT/],
+    ['logement', 'Logement et énergie', 'besoin', /LOYER|\bEDF\b|ENGIE|TOTALENERGIES|EKWATEUR|VATTENFALL|OHM ENERGIE|MINT ENERGIE|VEOLIA|SUEZ|SAUR|\bEAU\b|SYNDIC|FONCIA|NEXITY|CITYA|OFFICE HLM|HABITAT|\bSCI\b|IMMOBILIER|AGENCE IMMO|SELFSTOCK/],
     ['telecom', 'Téléphone et internet', 'besoin', /ORANGE|\bSFR\b|FREE MOBILE|FREE TELECOM|FREEBOX|BOUYGUES|\bSOSH\b|RED BY|PRIXTEL|LA POSTE MOBILE|\bB AND YOU\b/],
-    ['courses', 'Courses', 'besoin', /CARREFOUR|LECLERC|INTERMARCHE|AUCHAN|LIDL|ALDI|SUPER U|HYPER U|U EXPRESS|MONOPRIX|FRANPRIX|CASINO|NETTO|GRAND FRAIS|PICARD|BIOCOOP|SPAR|COCCINELLE|MARKET|SUPERMARCHE|EPICERIE|BOULANGER(?!.*ELECTRO)|BOUCHERIE|PRIMEUR|COLRUYT|MATCH\b/],
-    ['carburant', 'Carburant', 'besoin', /ESSO|SHELL|\bBP\b|AVIA|DYNEFF|AGIP|CARBU|STATION|RELAIS|TOTAL(?!ENERGIES (ELEC|GAZ|CLIENT))|IONITY|TESLA SUPERCHARG/],
-    ['transport', 'Transports', 'besoin', /SNCF|OUIGO|\bTER\b|UBER(?! ?EATS)|BOLT|BLABLA|PEAGE|APRR|SANEF|VINCI AUTO|PARKING|INDIGO|RATP|NAVIGO|TAXI|LIME|NORAUTO|FEU VERT|SPEEDY|MIDAS|GARAGE|CONTROLE TECH/],
-    ['sante', 'Santé', 'besoin', /PHARMA|DOCTEUR|\bDR\b|MEDECIN|DENTIST|OPTIC|KINE|LABO|HOPITAL|CLINIQUE|OSTEO|DOCTOLIB/],
-    ['abonnements', 'Abonnements', 'envie', /NETFLIX|SPOTIFY|DEEZER|DISNEY|CANAL|PRIME VIDEO|AMAZON PRIME|APPLE ?COM|ITUNES|ICLOUD|GOOGLE|PLAYSTATION|XBOX|NINTENDO|YOUTUBE|BASIC ?FIT|FITNESS|KEEP COOL|ON AIR|CHATGPT|OPENAI|CLAUDE|ANTHROPIC|TWITCH|DAZN|BEIN|MOLOTOV|AUDIBLE|KINDLE/],
-    ['sorties', 'Restaurants et sorties', 'envie', /MC ?DO|MCDONALD|BURGER|\bKFC\b|QUICK|SUBWAY|UBER ?EATS|DELIVEROO|JUST ?EAT|RESTAU|PIZZ|SUSHI|KEBAB|TACOS|BRASSERIE|\bBAR\b|CAFE|CINEMA|PATHE|\bCGR\b|BOWLING|STARBUCKS|O TACOS|FIVE GUYS|BOUTIQUE ?TABAC|TABAC|FDJ/],
+    ['courses', 'Courses', 'besoin', /CARREFOUR|LECLERC|INTERMARCHE|AUCHAN|LIDL|ALDI|SUPER U|HYPER U|U EXPRESS|MONOPRIX|FRANPRIX|CASINO|NETTO|GRAND FRAIS|PICARD|BIOCOOP|SPAR|COCCINELLE|HELLO ?FRESH|MARKET|SUPERMARCHE|EPICERIE|BOULANGER(?!.*ELECTRO)|BOUCHERIE|PRIMEUR|COLRUYT|MATCH\b/],
+    ['carburant', 'Carburant', 'besoin', /ESSO|SHELL|\bBP\b|AVIA|DYNEFF|AGIP|CARBU|STATION|RELAIS|TOTAL(?!ENERGIES (ELEC|GAZ|CLIENT))|IONITY|TESLA SUPERCHARG|PETROL|\bTESLA INC\b/],
+    ['transport', 'Transports', 'besoin', /SNCF|OUIGO|\bTER\b|UBER(?! ?EATS)|BOLT|BLABLA|PEAGE|APRR|SANEF|VINCI AUTO|AUTOROUTE|PNEU|VULCO|EUROMASTER|POINT S\b|PARKING|INDIGO|RATP|NAVIGO|TAXI|LIME|NORAUTO|FEU VERT|SPEEDY|MIDAS|GARAGE|CONTROLE TECH/],
+    ['sante', 'Santé', 'besoin', /PHARMA|DOCTEUR|\bDR\b|MEDECIN|DENTIST|OPTIC|KINE|LABO|HOPITAL|CLINIQUE|\bCHRU?\b|\bCHU\b|\bIRM\b|RADIOLOG|OSTEO|DOCTOLIB/],
+    ['abonnements', 'Abonnements', 'envie', /NETFLIX|SPOTIFY|DEEZER|DISNEY|CANAL|PRIME VIDEO|AMAZON PRIME|APPLE\W?COM|ITUNES|TESLA FRANCE|VERCEL|GITHUB|ICLOUD|GOOGLE|PLAYSTATION|XBOX|NINTENDO|YOUTUBE|BASIC ?FIT|FITNESS|KEEP COOL|ON AIR|CHATGPT|OPENAI|CLAUDE|ANTHROPIC|TWITCH|DAZN|BEIN|MOLOTOV|AUDIBLE|KINDLE/],
+    ['sorties', 'Restaurants et sorties', 'envie', /MC ?DO|MAC ?DO|MCDONALD|BURGER|\bKFC\b|QUICK|SUBWAY|UBER ?EATS|DELIVEROO|JUST ?EAT|RESTAU|RESTO|PIZZ|GETYOURGUIDE|MAJESTIC|SUSHI|KEBAB|TACOS|BRASSERIE|\bBAR\b|CAFE|CINEMA|PATHE|\bCGR\b|BOWLING|STARBUCKS|O TACOS|FIVE GUYS|BOUTIQUE ?TABAC|TABAC|FDJ/],
     ['enligne', 'Achats en ligne', 'envie', /AMAZON|CDISCOUNT|ZALANDO|SHEIN|TEMU|ALIEXPRESS|VINTED|LEBONCOIN|EBAY|FNAC|DARTY|BOULANGER|PAYPAL|APPLE STORE|BACK MARKET/],
-    ['maison', 'Maison et bricolage', 'envie', /LEROY|CASTORAMA|BRICO|IKEA|\bBUT\b|CONFORAMA|MAISONS DU MONDE|\bACTION\b|GIFI|FOIRFOUILLE|JARDI|WELDOM/],
+    ['maison', 'Maison et bricolage', 'envie', /LEROY|CASTORAMA|BRICO|IKEA|JYSK|\bBUT\b|CONFORAMA|MAISONS DU MONDE|\bACTION\b|GIFI|FOIRFOUILLE|JARDI|WELDOM/],
+    ['proches', 'Virements à des proches', 'envie', /\bVIR\b.*\b(MR|MME|MLLE|M|MONSIEUR|MADAME)\b/],
     ['vetements', 'Vêtements et sport', 'envie', /KIABI|DECATHLON|H ?& ?M|\bZARA\b|PRIMARK|CELIO|JULES|INTERSPORT|GO SPORT|NIKE|ADIDAS|SNIPES|COURIR|SEPHORA|COIFF/],
   ];
   const NOM_CAT = Object.fromEntries(CATEGORIES.map(([i, nom]) => [i, nom]));
   NOM_CAT.autres = 'Autres dépenses'; NOM_CAT.revenu = 'Rentrée'; NOM_CAT.interne = 'Entre mes comptes';
   const GROUPE = Object.fromEntries(CATEGORIES.map(([i, , g]) => [i, g])); GROUPE.autres = 'envie';
   // ce que l'utilisateur peut choisir pour une dépense, dans l'ordre d'affichage
-  const CHOIX_DEPENSE = ['courses', 'logement', 'telecom', 'assurances', 'credits', 'impots', 'carburant', 'transport', 'sante', 'abonnements', 'sorties', 'enligne', 'maison', 'vetements', 'retraits', 'frais', 'autres', 'interne'];
+  const CHOIX_DEPENSE = ['proches', 'courses', 'logement', 'telecom', 'assurances', 'credits', 'impots', 'carburant', 'transport', 'sante', 'abonnements', 'sorties', 'enligne', 'maison', 'vetements', 'retraits', 'frais', 'autres', 'interne'];
   const CHOIX_RENTREE = ['revenu', 'interne'];
   // repère d'une règle de classement : le début du libellé et le sens de l'opération
   const cleRegle = (o) => (cle(o.libelle) || MAJ(o.libelle).replace(/[^A-Z ]+/g, ' ').trim().slice(0, 40) || '?') + (+o.montant >= 0 ? '+' : '-');
@@ -286,6 +289,29 @@
     return new Date(x.getFullYear(), x.getMonth(), Math.min(j, der));
   }
 
+  /* Les noms sur les comptes : « MR MATEO LEBRUN » ou « MR X OU MME Y ».
+     titulaire : les mots présents sur tous les comptes (soi) ; cotitulaires : les autres noms des comptes joints. */
+  const TITRES = /^(MR|MME|MLLE|M|MONSIEUR|MADAME|MADEMOISELLE|ET|OU)$/;
+  function titulaires(comptes) {
+    const noms = (comptes || []).map((c) => MAJ(c.nom).replace(/[^A-Z ]+/g, ' ')).filter((x) => x.trim());
+    if (!noms.length) return { soi: [], autres: [] };
+    const mots = (t) => new Set(t.split(/\s+/).filter((w) => w.length >= 3 && !TITRES.test(w)));
+    const ens = noms.map(mots);
+    const soi = [...ens[0]].filter((w) => ens.every((e) => e.has(w)));
+    const autres = [...new Set(ens.flatMap((e) => [...e]))].filter((w) => !soi.includes(w) && !/^(COMPTE|JOINT|COURANT|CHEQUES|LIVRET|EPARGNE)$/.test(w));
+    return { soi: soi.length >= 2 ? soi : [], autres };
+  }
+  const contient = (t, mots) => mots.length > 0 && mots.every((w) => new RegExp(`\\b${w}\\b`).test(t));
+  // virement vers un compte à soi dans une autre banque (non relié à Lumo)
+  const AUTRE_BANQUE = /\b(CREDIT MUTUEL|BOURSORAMA|BOURSOBANK|FORTUNEO|REVOLUT|HELLO ?BANK|MONABANQ|\bLCL\b|BNP|SOCIETE GENERALE|CREDIT AGRICOLE|BANQUE POPULAIRE|LA BANQUE POSTALE|TRADE REPUBLIC|NICKEL|N26|SHINE|QONTO|LYDIA|SUMERIA|BFORBANK|YOMONI|LINXEA)\b/;
+  /* Une rentrée qui vient d'une personne (virement d'un proche, du cotitulaire) : ce n'est pas une paie. */
+  function vientDePersonne(o, tit) {
+    const t = MAJ(`${o.libelle || ''} ${o.contrepartie || ''}`);
+    if (!/\bVIR/.test(t)) return false;
+    if (/\b(MR|MME|MLLE|MONSIEUR|MADAME|MADEMOISELLE)\b/.test(t)) return true;
+    return !!tit && tit.autres.filter((w) => new RegExp(`\\b${w}\\b`).test(t)).length >= 2;
+  }
+
   // virements entre ses propres comptes : ni une dépense, ni un revenu
   const ibanPropre = (x) => String(x || '').replace(/\s+/g, '').toUpperCase();
   function marquerInternes(ops, comptes, regles) {
@@ -308,7 +334,17 @@
         o.interne = true; o.versEpargne = true;
       }
     }
+    // virements à son propre nom, ou vers une autre banque, sans compte relié en face : de l'argent mis de côté ailleurs
+    const tit = titulaires(comptes);
+    for (const o of L) {
+      if (o.interne) continue;
+      const t = MAJ(`${o.libelle || ''} ${o.contrepartie || ''}`);
+      if (!/\bVIR/.test(t)) continue;
+      const aSoi = contient(t, tit.soi) && !tit.autres.some((w) => new RegExp(`\\b${w}\\b`).test(t));
+      if (aSoi || (o.montant < 0 && AUTRE_BANQUE.test(t))) { o.interne = true; o.versEpargne = o.montant < 0; }
+    }
     if (regles) for (const o of L) if (!o.interne && regles[cleRegle(o)] === 'interne') o.interne = true;
+    for (const o of L) o.personne = o.montant > 0 && vientDePersonne(o, tit);
     return L;
   }
 
@@ -316,7 +352,7 @@
   function trouverPaie(L, auj) {
     const groupes = new Map();
     for (const o of L) {
-      if (o.montant < 400 || o.interne || ecartJours(o.d, auj) > 130 || o.d > auj) continue;
+      if (o.montant < 400 || o.interne || o.personne || ecartJours(o.d, auj) > 130 || o.d > auj) continue;
       const c = cle(o.libelle) || 'REVENU';
       if (!groupes.has(c)) groupes.set(c, []);
       groupes.get(c).push(o);
@@ -630,7 +666,7 @@
      C'est le revenu qui revient le plus de mois (400 € ou plus), à montant voisin. */
   function analysePaie(operations, comptes, maintenant) {
     const auj = maintenant ? new Date(maintenant) : new Date(); auj.setHours(12, 0, 0, 0);
-    const L = marquerInternes(operations || [], comptes).filter((o) => o.montant >= 400 && !o.interne && o.statut !== 'PDNG' && o.d <= auj);
+    const L = marquerInternes(operations || [], comptes).filter((o) => o.montant >= 400 && !o.interne && !o.personne && o.statut !== 'PDNG' && o.d <= auj);
     const G = new Map();
     for (const o of L) { const k = cle(o.contrepartie || o.libelle) || cle(o.libelle) || 'REVENU'; if (!G.has(k)) G.set(k, []); G.get(k).push(o); }
     let best = null;
@@ -664,6 +700,6 @@
       .map((o) => ({ id: o.id, date: iso(o.d), montant: o.montant, libelle: o.libelle, contrepartie: o.contrepartie || null, mcc: o.mcc || null, enCours: o.statut === 'PDNG', compte_id: o.compte_id, interne: o.interne, categorie: o.interne ? 'interne' : categorie(o, regles), cle: cleRegle(o), hesite: !o.interne && aClasser(o, regles) }));
   }
 
-  const api = { H, n, ym, lireYM, ecrireYM, mensualite, restantDu, fluxDuMois, parMois, effets, chiffres, simuler, analyser, cle, categorie, genre, suiviMois, comptesVue, alertes, NOM_CAT, GROUPE, CHOIX_DEPENSE, CHOIX_RENTREE, cleRegle, aClasser, bilan, listeOperations, analysePaie, parMcc, marquerInternes };
+  const api = { H, n, ym, lireYM, ecrireYM, mensualite, restantDu, fluxDuMois, parMois, effets, chiffres, simuler, analyser, cle, categorie, genre, suiviMois, comptesVue, alertes, NOM_CAT, GROUPE, CHOIX_DEPENSE, CHOIX_RENTREE, cleRegle, aClasser, bilan, listeOperations, analysePaie, parMcc, marquerInternes, titulaires };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Moteur = api;
 })(typeof self !== 'undefined' ? self : this);

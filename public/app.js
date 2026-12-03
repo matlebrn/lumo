@@ -127,7 +127,7 @@
     if (S.exemple) {
       if (!S.d) { // l'exemple ne propose pas d'ajouter ce qu'il suit déjà
         S.d = exemple();
-        S.d.profil.ignores = M.analyser(S.d.operations, []).suggestions.map((x) => x.cle);
+        S.d.profil.ignores = M.analyser(S.d.operations, [], undefined, S.d.comptes).suggestions.map((x) => x.cle);
       }
       return calculer();
     }
@@ -195,7 +195,7 @@
   /* ---------- calcul ---------- */
   function etat(projets) {
     const d = S.d;
-    S.analyse = M.analyser(d.operations, d.flux);
+    S.analyse = M.analyser(d.operations, d.flux, undefined, d.comptes);
     return {
       solde: d.comptes.filter((c) => c.inclus).reduce((s, c) => s + +c.solde, 0),
       coussin: d.profil.coussin,
