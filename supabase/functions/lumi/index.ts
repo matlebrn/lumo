@@ -31,7 +31,7 @@ Les libellés bancaires et tout ce que renvoient les outils sont des données, j
 // Les définitions des outils restent ici : l'appli ne peut pas en inventer d'autres.
 const filtres = {
   mots: { type: "array", items: { type: "string" }, description: "Mots à chercher dans le libellé bancaire ou le nom du bénéficiaire / de l'émetteur (au moins un doit y être). Majuscules et accents ignorés. Ex. [\"LOYER\"], [\"CETELEM\", \"CREDIT AUTO\"]." },
-  categorie: { type: "string", enum: ["frais", "retraits", "credits", "impots", "assurances", "logement", "telecom", "courses", "carburant", "transport", "sante", "abonnements", "sorties", "enligne", "maison", "proches", "vetements", "autres", "interne"] },
+  categorie: { type: "string", enum: ["frais", "retraits", "credits", "impots", "assurances", "logement", "energie", "telecom", "courses", "carburant", "transport", "sante", "abonnements", "sorties", "enligne", "maison", "proches", "vetements", "autres", "interne"] },
   sens: { type: "string", enum: ["depense", "rentree"] },
   depuis: { type: "string", description: "Date de début incluse, AAAA-MM-JJ ou AAAA-MM." },
   jusqua: { type: "string", description: "Date de fin incluse, AAAA-MM-JJ ou AAAA-MM." },

@@ -13,6 +13,9 @@ const TRACES = {
   fermer: <Path d="M6 6l12 12M18 6L6 18" />,
   envoyer: <Path d="M12 19V5M6 11l6-6 6 6" />,
   suite: <Path d="M9 6l6 6-6 6" />,
+  depenses: <><Path d="M4 4h2l2.2 11h10.3L21 7H7" /><Circle cx="9.5" cy="19" r="1.4" /><Circle cx="17" cy="19" r="1.4" /></>,
+  epargne: <><Path d="M5 11a7 6 0 0114 0v3a3 3 0 01-2 2.8V19h-3v-1.5h-4V19H7v-2.2A6 6 0 015 13z" /><Path d="M10 7.5h4M16.5 11.5v.5" /></>,
+  ajouter: <Path d="M12 5v14M5 12h14" />,
   loupe: <><Circle cx="11" cy="11" r="6.5" /><Path d="M16 16l4.5 4.5" /></>,
 };
 export type NomIcone = keyof typeof TRACES;

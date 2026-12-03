@@ -156,7 +156,7 @@ const FLUX = [{ nom: 'Loyer', sens: 'depense', montant: 640, frequence: 'mois' }
 
 test('catégories des libellés bancaires', () => {
   assert.equal(M.categorie('CB CARREFOUR MARKET 12/11'), 'courses');
-  assert.equal(M.categorie('PRLV SEPA EDF CLIENTS'), 'logement');
+  assert.equal(M.categorie('PRLV SEPA EDF CLIENTS'), 'energie');
   assert.equal(M.categorie('PRLV SEPA MAIF ASSURANCE'), 'assurances');
   assert.equal(M.categorie('PRLV COFIDIS ECHEANCE'), 'credits');
   assert.equal(M.categorie('COTIS CARTE VISA'), 'frais');
@@ -371,4 +371,11 @@ test('virements à son nom ou vers une autre banque : mis de côté, pas des dé
   assert.equal(paie.nom, 'Sarl Transports Robin');
   const b = M.bilan({ comptes, operations: ops, flux: [] }, new Date('2026-12-03'));
   assert.equal(b.mois.find((m) => m.mois === '2026-10').misDeCote, 500);
+});
+
+test('un livret saisi à la main ne fait pas oublier qui est le titulaire', () => {
+  const M = require('../packages/moteur/moteur.js');
+  const comptes = [{ id: 'p', nom: 'MR JEAN DUPONT', type: 'courant', solde: 100, source: 'banque' }, { id: 'l', nom: 'Livret A', type: 'epargne', solde: 900, source: 'manuel' }];
+  const L = M.marquerInternes([{ id: 'a', date: '2026-11-12', montant: -300, libelle: 'VIR SEPA M DUPONT JEAN', compte_id: 'p' }], comptes);
+  assert.equal(L[0].versEpargne, true);
 });

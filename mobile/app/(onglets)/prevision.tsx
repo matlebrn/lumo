@@ -1,7 +1,7 @@
 // Prévision : ce que la personne aura dans 1 à 10 ans, avec et sans ses projets.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { usePret } from '@/donnees/Donnees';
 import { limite } from '@/droits';
 import { duree, eur, t } from '@/i18n';
@@ -9,6 +9,7 @@ import { BoutonLumi } from '@/lumi/BoutonLumi';
 import { C, F } from '@/theme';
 import { Avis, Carte, Doux, Ecran, Gros, Puces, Rail, T, Titre, Verrouille } from '@/ui/base';
 import { Courbe } from '@/ui/graphiques';
+import { Icone } from '@/ui/Icone';
 
 const HORIZONS: ['12' | '36' | '60' | '120', string][] = [['12', '1 an'], ['36', '3 ans'], ['60', '5 ans'], ['120', '10 ans']];
 
@@ -44,6 +45,16 @@ export default function Prevision() {
           <T style={{ fontFamily: F.serif, fontSize: 28, color: m.reste >= 0 ? C.plus : C.moins }}>{eur(m.reste)}</T>
         </View>
       </Carte>
+      <Titre>{t('projets.titre')}</Titre>
+      <Pressable onPress={() => router.push('/projets')} accessibilityRole="button">
+        <Carte style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <T style={{ fontFamily: F.sansMoyen }}>{d.projets.length ? `${d.projets.length} projet${d.projets.length > 1 ? 's' : ''} suivi${d.projets.length > 1 ? 's' : ''}` : 'Un achat, un crédit, un investissement ?'}</T>
+            <Doux style={{ fontSize: 13 }}>Lumo te dit quand c’est possible.</Doux>
+          </View>
+          <Icone nom="suite" couleur={C.doux} />
+        </Carte>
+      </Pressable>
       <Doux style={{ fontSize: 12.5, color: C.pale, marginHorizontal: 4 }}>{t('prevision.note')}</Doux>
     </Ecran>
   );

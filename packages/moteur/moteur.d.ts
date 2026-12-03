@@ -8,7 +8,7 @@ export type TypeProjet = 'achat' | 'investissement' | 'changement' | 'credit';
 export type Groupe = 'besoin' | 'envie';
 export type Ton = 'bon' | 'alerte' | 'rouge';
 
-export interface Compte { id: string; nom: string; type: TypeCompte; solde: number | string; source?: 'manuel' | 'banque'; banque?: string | null; inclus?: boolean; iban?: string | null; solde_dispo?: number | string | null; decouvert?: number | string | null; devise?: string | null }
+export interface Compte { id: string; nom: string; type: TypeCompte; solde: number | string; source?: 'manuel' | 'banque'; banque?: string | null; inclus?: boolean; iban?: string | null; solde_dispo?: number | string | null; decouvert?: number | string | null; devise?: string | null; produit?: string | null; maj?: string | null }
 export interface Operation { id?: string; date: string; montant: number | string; libelle?: string | null; compte_id?: string | null; contrepartie?: string | null; contrepartie_iban?: string | null; mcc?: string | null; date_valeur?: string | null; code_banque?: string | null; statut?: 'BOOK' | 'PDNG' | null }
 export interface Flux { id?: string; nom: string; sens: Sens; montant: number | string; frequence: Frequence; mois?: number | null; debut?: string | null; fin?: string | null; evolution?: number | string; cle?: string | null; actif?: boolean }
 export interface Projet { id: string; type: TypeProjet; nom: string; params: Record<string, any>; actif?: boolean; ordre?: number }

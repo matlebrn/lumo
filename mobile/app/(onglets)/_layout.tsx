@@ -9,7 +9,7 @@ import { C, F } from '@/theme';
 import { Bouton } from '@/ui/base';
 import { Icone, type NomIcone } from '@/ui/Icone';
 
-const ONGLETS: [string, NomIcone][] = [['index', 'aujourdhui'], ['analyse', 'analyse'], ['prevision', 'prevision'], ['projets', 'projets']];
+const ONGLETS: [string, NomIcone][] = [['index', 'aujourdhui'], ['depenses', 'depenses'], ['epargne', 'epargne'], ['analyse', 'analyse'], ['prevision', 'prevision']];
 
 export default function Onglets() {
   const { etat, erreur, recharger, c, d, exemple } = useDonnees();
@@ -41,6 +41,8 @@ export default function Onglets() {
           tabBarBadge: nom === 'analyse' && nAClasser ? nAClasser : nom === 'index' && nAlertes ? nAlertes : undefined,
         }} />
       ))}
+      {/* les projets s'ouvrent depuis la Prévision */}
+      <Tabs.Screen name="projets" options={{ href: null }} />
     </Tabs>
   );
 }

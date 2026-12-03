@@ -8,7 +8,8 @@ import type { Plan } from '@/droits';
 import { calculer, type Calcul } from './calcul';
 import { exemple } from './exemple';
 import { sb, serveur } from './supabase';
-import type { Donnees, Objectif, Profil, Session, Situation } from './types';
+import type { Compte } from '@moteur';
+import type { Donnees, Objectif, ObjectifEpargne, Profil, Session, Situation } from './types';
 import type { StyleLumi } from '@/lumi/styles';
 
 type Etat = 'demarrage' | 'accueil' | 'pret' | 'erreur';
@@ -20,6 +21,10 @@ interface Valeur {
   recharger: (actualiser?: boolean) => Promise<void>;
   ranger: (cle: string, categorie: string | null) => Promise<void>;
   changerProfil: (patch: Partial<Profil>) => Promise<void>;
+  sauverCompte: (c: Partial<Compte>) => Promise<void>;
+  supprimerCompte: (id: string) => Promise<void>;
+  sauverObjectif: (o: Partial<ObjectifEpargne>) => Promise<void>;
+  supprimerObjectif: (id: string) => Promise<void>;
 }
 const Ctx = createContext<Valeur | null>(null);
 export const useDonnees = () => { const v = useContext(Ctx); if (!v) throw new Error('useDonnees hors de DonneesProvider'); return v; };
@@ -27,11 +32,11 @@ export const useDonnees = () => { const v = useContext(Ctx); if (!v) throw new E
 export const usePret = () => { const v = useDonnees(); return { ...v, d: v.d as Donnees, c: v.c as Calcul }; };
 
 const CLE_MODE = 'lumo.mode';
-const PROFIL_VIDE: Profil = { prenom: '', coussin: 0, courant_manuel: null, ignores: [], pret: false, situation: null, objectif: null, style_lumi: 'coach' };
+const PROFIL_VIDE: Profil = { prenom: '', coussin: 0, courant_manuel: null, ignores: [], pret: false, situation: null, objectif: null, style_lumi: 'coach', budgets: {} };
 
 async function chargerServeur(): Promise<Donnees> {
   const depuis = new Date(Date.now() - 760 * 864e5).toISOString().slice(0, 10); // tout l'historique gardé (2 ans)
-  const [p, c, f, pr, cl, dr, se] = await Promise.all([
+  const [p, c, f, pr, cl, dr, se, ob] = await Promise.all([
     sb.from('profils').select('*').maybeSingle(),
     sb.from('comptes').select('*').order('cree'),
     sb.from('flux').select('*').order('cree'),
@@ -39,6 +44,7 @@ async function chargerServeur(): Promise<Donnees> {
     sb.from('classements').select('cle,categorie'),
     sb.from('droits').select('plan,valide_jusqu').maybeSingle(),
     sb.from('eb_sessions').select('session_id,bank,status,last_sync,valid_until,error').neq('status', 'REVOKED'),
+    sb.from('objectifs').select('id,nom,cible,deja,date_cible,compte_id,ordre').order('ordre').order('cree'),
   ]);
   const err = [p, c, f, pr].find((r) => r.error);
   if (err?.error) throw new Error(err.error.message);
@@ -56,6 +62,7 @@ async function chargerServeur(): Promise<Donnees> {
     comptes: c.data ?? [], flux: f.data ?? [], projets: pr.data ?? [], operations,
     classements: Object.fromEntries(((cl.data ?? []) as { cle: string; categorie: string }[]).map((x) => [x.cle, x.categorie])) as Regles,
     plan, sessions: (se.data ?? []) as Session[],
+    objectifs: ((ob.data ?? []) as ObjectifEpargne[]).map((o) => ({ ...o, cible: +o.cible, deja: +o.deja })),
   };
 }
 
@@ -147,8 +154,54 @@ export function DonneesProvider({ children }: { children: ReactNode }) {
     setD({ ...d, profil });
   };
 
+  // id temporaire pour l'exemple (rien n'est enregistré)
+  const idLocal = () => `ex-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const userId = async () => { const { data: u } = await sb.auth.getUser(); return u.user!.id; };
+
+  /** Un livret ou un compte saisi à la main : création ou mise à jour. Un compte de la banque ne change que de produit. */
+  const sauverCompte: Valeur['sauverCompte'] = async (x) => {
+    if (!d) return;
+    const avant = x.id ? d.comptes.find((k) => k.id === x.id) : undefined;
+    const patch = avant?.source === 'banque' ? { produit: x.produit ?? null } : { ...x, solde: x.solde != null ? +x.solde : undefined, maj: new Date().toISOString() };
+    let ligne: Compte;
+    if (estExemple) ligne = { ...(avant ?? { id: idLocal(), type: 'epargne', source: 'manuel', inclus: true, solde: 0, nom: '' }), ...patch } as Compte;
+    else if (avant) {
+      const r = await sb.from('comptes').update(patch).eq('id', avant.id).select('*').single();
+      if (r.error) throw new Error(r.error.message); ligne = r.data as Compte;
+    } else {
+      const r = await sb.from('comptes').insert({ user_id: await userId(), source: 'manuel', type: 'epargne', inclus: true, ...patch }).select('*').single();
+      if (r.error) throw new Error(r.error.message); ligne = r.data as Compte;
+    }
+    setD({ ...d, comptes: avant ? d.comptes.map((k) => (k.id === avant.id ? ligne : k)) : [...d.comptes, ligne] });
+  };
+  const supprimerCompte: Valeur['supprimerCompte'] = async (id) => {
+    if (!d) return;
+    if (!estExemple) { const r = await sb.from('comptes').delete().eq('id', id).eq('source', 'manuel'); if (r.error) throw new Error(r.error.message); }
+    setD({ ...d, comptes: d.comptes.filter((k) => k.id !== id), objectifs: d.objectifs.map((o) => (o.compte_id === id ? { ...o, compte_id: null } : o)) });
+  };
+  const sauverObjectif: Valeur['sauverObjectif'] = async (x) => {
+    if (!d) return;
+    const avant = x.id ? d.objectifs.find((o) => o.id === x.id) : undefined;
+    const { id: _id, ...patch } = x;
+    let ligne: ObjectifEpargne;
+    if (estExemple) ligne = { ...(avant ?? { id: idLocal(), nom: '', cible: 0, deja: 0, date_cible: null, compte_id: null }), ...patch } as ObjectifEpargne;
+    else {
+      const r = avant
+        ? await sb.from('objectifs').update(patch).eq('id', avant.id).select('id,nom,cible,deja,date_cible,compte_id,ordre').single()
+        : await sb.from('objectifs').insert({ user_id: await userId(), ordre: d.objectifs.length, ...patch }).select('id,nom,cible,deja,date_cible,compte_id,ordre').single();
+      if (r.error) throw new Error(r.error.message);
+      ligne = { ...(r.data as ObjectifEpargne), cible: +r.data.cible, deja: +r.data.deja };
+    }
+    setD({ ...d, objectifs: avant ? d.objectifs.map((o) => (o.id === avant.id ? ligne : o)) : [...d.objectifs, ligne] });
+  };
+  const supprimerObjectif: Valeur['supprimerObjectif'] = async (id) => {
+    if (!d) return;
+    if (!estExemple) { const r = await sb.from('objectifs').delete().eq('id', id); if (r.error) throw new Error(r.error.message); }
+    setD({ ...d, objectifs: d.objectifs.filter((o) => o.id !== id) });
+  };
+
   return (
-    <Ctx.Provider value={{ etat, erreur, exemple: estExemple, d, c, commencer, voirExemple, quitterExemple, recharger, ranger, changerProfil }}>
+    <Ctx.Provider value={{ etat, erreur, exemple: estExemple, d, c, commencer, voirExemple, quitterExemple, recharger, ranger, changerProfil, sauverCompte, supprimerCompte, sauverObjectif, supprimerObjectif }}>
       {children}
     </Ctx.Provider>
   );

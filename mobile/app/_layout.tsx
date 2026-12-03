@@ -34,6 +34,9 @@ export default function Racine() {
               <Stack.Screen name="operation" options={{ presentation: 'modal' }} />
               <Stack.Screen name="plus" options={{ presentation: 'modal' }} />
               <Stack.Screen name="banque" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="livret" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="objectif" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="ligne" options={{ presentation: 'modal' }} />
             </Stack>
           </DonneesProvider>
         </Verrou>

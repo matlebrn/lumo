@@ -1,6 +1,6 @@
 // Tous les textes de l'appli, en français. Pour un nouveau pays : un fichier de plus, même forme.
 export const fr = {
-  onglets: { aujourdhui: 'Aujourd’hui', analyse: 'Analyse', prevision: 'Prévision', projets: 'Projets' },
+  onglets: { aujourdhui: 'Aujourd’hui', depenses: 'Dépenses', epargne: 'Épargne', analyse: 'Analyse', prevision: 'Prévision', projets: 'Projets' },
   commun: { exemple: 'Exemple : rien n’est enregistré.', fermer: 'Fermer', plus: 'Lumo Plus', bientot: 'Bientôt disponible', parMois: 'par mois' },
   aujourdhui: {
     bonjour: 'Bonjour {prenom}', titre: 'Aujourd’hui', surComptes: 'Sur tous tes comptes', enSixMois: '{v} en 6 mois',

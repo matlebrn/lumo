@@ -1,7 +1,7 @@
 // Les briques de tous les écrans : écran qui défile, cartes, titres, lignes, boutons, avis.
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDonnees } from '@/donnees/Donnees';
 import { t } from '@/i18n';
@@ -101,6 +101,22 @@ export function Avis({ ton, children }: { ton: 'bon' | 'alerte' | 'rouge'; child
   );
 }
 
+/** Un champ de saisie avec son nom. nombre : clavier chiffré, « 1 200,50 » accepté. */
+export function Champ({ nom, valeur, onChange, nombre, suffixe, placeholder }: { nom: string; valeur: string; onChange: (v: string) => void; nombre?: boolean; suffixe?: string; placeholder?: string }) {
+  return (
+    <View style={{ marginBottom: 14 }}>
+      <Text style={[s.doux, { fontSize: 13, marginBottom: 6 }]}>{nom}</Text>
+      <View style={s.champ}>
+        <TextInput value={valeur} onChangeText={onChange} keyboardType={nombre ? 'decimal-pad' : 'default'} placeholder={placeholder} placeholderTextColor={C.pale}
+          style={{ flex: 1, color: C.texte, fontFamily: F.sansMoyen, fontSize: 17, paddingVertical: 12 }} accessibilityLabel={nom} />
+        {suffixe ? <Text style={[s.doux, { fontSize: 16 }]}>{suffixe}</Text> : null}
+      </View>
+    </View>
+  );
+}
+/** « 1 200,50 » → 1200.5 ; vide ou illisible → null */
+export const lireNombre = (v: string) => { const x = parseFloat(v.replace(/[\s\u202f\u00a0]/g, '').replace(',', '.')); return isFinite(x) ? x : null; };
+
 /** Ce que la version gratuite ne montre pas : on le laisse deviner, avec une invitation à Lumo Plus. */
 export function Verrouille({ texte }: { texte: string }) {
   return (
@@ -142,5 +158,6 @@ export const s = StyleSheet.create({
   boutonTexte: { color: C.surOr, fontFamily: F.sansGras, fontSize: 16 },
   avis: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', borderWidth: 1, borderRadius: 16, padding: 14, marginBottom: 14 },
   verrouille: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: 'rgba(217,181,108,0.3)', borderStyle: 'dashed', borderRadius: 14, padding: 12, marginTop: 10 },
+  champ: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.carte2, borderRadius: R.champ, borderWidth: 1, borderColor: C.trait, paddingHorizontal: 14 },
   plusTexte: { color: C.or, fontFamily: F.sansGras, fontSize: 13 },
 });

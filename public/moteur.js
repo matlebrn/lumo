@@ -225,7 +225,8 @@
     ['credits', 'Crédits', 'besoin', /ECHEANCE PRET|\bPRET\b|COFIDIS|CETELEM|SOFINCO|\bFLOA\b|\bONEY\b|FRANFINANCE|YOUNITED|CREDIT (AUTO|CONSO|IMMO|RENOUV)|LOCATION LONGUE|\bLOA\b|\bLLD\b|PAIEMENT EN \d|PAYPAL 4X|KLARNA|ALMA/],
     ['impots', 'Impôts', 'besoin', /IMPOT|DGFIP|TRESOR PUBLIC|FINANCES PUBLIQUES|AMENDE|\bANTAI\b/],
     ['assurances', 'Assurances et mutuelle', 'besoin', /ASSURANCE|ASSUR\b|MAIF|MACIF|MATMUT|\bAXA\b|GROUPAMA|ALLIANZ|AREAS|\bMMA\b|\bGMF\b|MUTUELLE|HARMONIE|MALAKOFF|AG2R|APRIL|LUKO|\bPACIFICA\b/],
-    ['logement', 'Logement et énergie', 'besoin', /LOYER|\bEDF\b|ENGIE|TOTALENERGIES|EKWATEUR|VATTENFALL|OHM ENERGIE|MINT ENERGIE|VEOLIA|SUEZ|SAUR|\bEAU\b|SYNDIC|FONCIA|NEXITY|CITYA|OFFICE HLM|HABITAT|\bSCI\b|IMMOBILIER|AGENCE IMMO|SELFSTOCK/],
+    ['energie', 'Chauffage et énergie', 'besoin', /\bEDF\b|ENGIE|TOTALENERGIES|EKWATEUR|VATTENFALL|OHM ENERGIE|MINT ENERGIE|PLENITUDE|ENI GAZ|\bGAZ\b|FIOUL|GRANUL|BUTAGAZ|PRIMAGAZ|ANTARGAZ|VEOLIA|SUEZ|SAUR|\bEAU\b/],
+    ['logement', 'Logement', 'besoin', /LOYER|SYNDIC|FONCIA|NEXITY|CITYA|OFFICE HLM|HABITAT|\bSCI\b|IMMOBILIER|AGENCE IMMO|SELFSTOCK/],
     ['telecom', 'Téléphone et internet', 'besoin', /ORANGE|\bSFR\b|FREE MOBILE|FREE TELECOM|FREEBOX|BOUYGUES|\bSOSH\b|RED BY|PRIXTEL|LA POSTE MOBILE|\bB AND YOU\b/],
     ['courses', 'Courses', 'besoin', /CARREFOUR|LECLERC|INTERMARCHE|AUCHAN|LIDL|ALDI|SUPER U|HYPER U|U EXPRESS|MONOPRIX|FRANPRIX|CASINO|NETTO|GRAND FRAIS|PICARD|BIOCOOP|SPAR|COCCINELLE|HELLO ?FRESH|MARKET|SUPERMARCHE|EPICERIE|BOULANGER(?!.*ELECTRO)|BOUCHERIE|PRIMEUR|COLRUYT|MATCH\b/],
     ['carburant', 'Carburant', 'besoin', /ESSO|SHELL|\bBP\b|AVIA|DYNEFF|AGIP|CARBU|STATION|RELAIS|TOTAL(?!ENERGIES (ELEC|GAZ|CLIENT))|IONITY|TESLA SUPERCHARG|PETROL|\bTESLA INC\b/],
@@ -242,7 +243,7 @@
   NOM_CAT.autres = 'Autres dépenses'; NOM_CAT.revenu = 'Rentrée'; NOM_CAT.interne = 'Entre mes comptes';
   const GROUPE = Object.fromEntries(CATEGORIES.map(([i, , g]) => [i, g])); GROUPE.autres = 'envie';
   // ce que l'utilisateur peut choisir pour une dépense, dans l'ordre d'affichage
-  const CHOIX_DEPENSE = ['proches', 'courses', 'logement', 'telecom', 'assurances', 'credits', 'impots', 'carburant', 'transport', 'sante', 'abonnements', 'sorties', 'enligne', 'maison', 'vetements', 'retraits', 'frais', 'autres', 'interne'];
+  const CHOIX_DEPENSE = ['proches', 'courses', 'logement', 'energie', 'telecom', 'assurances', 'credits', 'impots', 'carburant', 'transport', 'sante', 'abonnements', 'sorties', 'enligne', 'maison', 'vetements', 'retraits', 'frais', 'autres', 'interne'];
   const CHOIX_RENTREE = ['revenu', 'interne'];
   // repère d'une règle de classement : le début du libellé et le sens de l'opération
   const cleRegle = (o) => (cle(o.libelle) || MAJ(o.libelle).replace(/[^A-Z ]+/g, ' ').trim().slice(0, 40) || '?') + (+o.montant >= 0 ? '+' : '-');
@@ -265,7 +266,7 @@
     ['vetements', [5611, 5621, 5631, 5641, 5651, 5655, 5661, 5681, 5691, 5697, 5698, 5699, 5940, 5941, 5977, 7230, 7298]],
     ['maison', [5039, 5200, 5211, 5231, 5251, 5261, 5712, 5713, 5714, 5718, 5719, 5722]],
     ['abonnements', [4899, 5815, 5816, 5817, 5818, 7997]], ['telecom', [4812, 4814]],
-    ['logement', [4900]], ['assurances', [6300]], ['impots', [9211, 9222, 9311, 9399]],
+    ['energie', [4900]], ['assurances', [6300]], ['impots', [9211, 9222, 9311, 9399]],
     ['enligne', [5310, 5311, 5331, 5399, 5732, 5734, 5964]],
   ];
   const MCC_CAT = new Map(MCC.flatMap(([c, L]) => L.map((x) => [x, c])));
@@ -293,7 +294,7 @@
      titulaire : les mots présents sur tous les comptes (soi) ; cotitulaires : les autres noms des comptes joints. */
   const TITRES = /^(MR|MME|MLLE|M|MONSIEUR|MADAME|MADEMOISELLE|ET|OU)$/;
   function titulaires(comptes) {
-    const noms = (comptes || []).map((c) => MAJ(c.nom).replace(/[^A-Z ]+/g, ' ')).filter((x) => x.trim());
+    const noms = (comptes || []).filter((c) => c.source !== 'manuel' && genre(c) === 'courant').map((c) => MAJ(c.nom).replace(/[^A-Z ]+/g, ' ')).filter((x) => x.trim());
     if (!noms.length) return { soi: [], autres: [] };
     const mots = (t) => new Set(t.split(/\s+/).filter((w) => w.length >= 3 && !TITRES.test(w)));
     const ens = noms.map(mots);

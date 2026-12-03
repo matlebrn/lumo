@@ -34,7 +34,7 @@ test('regrouper par mois et par catégorie', () => {
   assert.equal(m.groupes.length, 8);
   assert.equal(m.groupes[0].groupe, '2026-03');
   const c = O.executer(P, 'regrouper', { par: 'categorie', sens: 'depense' });
-  assert.equal(c.groupes[0].groupe, 'Logement et énergie');
+  assert.equal(c.groupes[0].groupe, 'Logement');
 });
 
 test('les virements vers le livret ne sont pas des dépenses, sauf si on les demande', () => {

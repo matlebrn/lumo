@@ -37,7 +37,8 @@ export function exemple(): Donnees {
     profil: { prenom: '', coussin: 2000, courant_manuel: 780, ignores: [], pret: true, situation: 'salarie', objectif: 'projet', style_lumi: 'coach' },
     comptes: [
       { id: 'ex-cc', nom: 'Compte courant', type: 'courant', solde: 1480, source: 'banque', banque: 'Exemple', inclus: true },
-      { id: 'ex-la', nom: 'Livret A', type: 'epargne', solde: 6400, source: 'banque', banque: 'Exemple', inclus: true },
+      { id: 'ex-la', nom: 'Livret A', type: 'epargne', solde: 6400, source: 'banque', banque: 'Exemple', inclus: true, produit: 'livret_a' },
+      { id: 'ex-ldds', nom: 'LDDS', type: 'epargne', solde: 2300, source: 'manuel', banque: 'Exemple', inclus: true, produit: 'ldds' },
       { id: 'ex-av', nom: 'Assurance vie', type: 'placement', solde: 3200, source: 'manuel', inclus: false },
     ],
     flux: [
@@ -51,6 +52,10 @@ export function exemple(): Donnees {
     projets: [
       { id: id('p1'), type: 'achat', nom: 'Voiture d’occasion', actif: true, ordre: 0, params: { montant: 9000, mode: 'tot', financement: 'comptant' } },
       { id: id('p2'), type: 'investissement', nom: 'Studio locatif', actif: true, ordre: 1, params: { prix: 78000, frais: 7500, mode: 'tot', financement: 'credit', apport: 8000, taux: 3.6, dureeAns: 20, revenu: 510, charges: 120, valorisation: 1 } },
+    ],
+    objectifs: [
+      { id: id('o1'), nom: 'Matelas de sécurité', cible: 8000, deja: 0, date_cible: null, compte_id: 'ex-la' },
+      { id: id('o2'), nom: 'Vacances d’été', cible: 1500, deja: 450, date_cible: `${new Date().getFullYear() + 1}-07-01`, compte_id: null },
     ],
     operations: operations(),
   };
