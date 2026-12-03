@@ -75,7 +75,7 @@ export default function Objectif() {
       {!L.length && <Doux style={{ fontSize: 12.5, marginTop: -6, marginBottom: 14 }}>Ajoute un livret dans l’onglet Épargne pour que l’objectif suive son montant tout seul.</Doux>}
 
       {montant > 0 && (
-        <Carte style={{ borderColor: 'rgba(217,181,108,0.25)' }}>
+        <Carte style={{ borderColor: C.orBord }}>
           {reste <= 0 ? <T>C’est déjà atteint.</T> : parMois != null ? (
             <>
               <Doux>Pour y être en {MOIS[new Date(date!).getMonth()]} {new Date(date!).getFullYear()}, mets de côté</Doux>

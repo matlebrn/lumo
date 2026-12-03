@@ -30,7 +30,7 @@ export default function Operation() {
 
   return (
     <Feuille titre={o.hesite ? `${t('analyse.aClasser')} · ${c.aClasser.length}` : 'Opération'}>
-      <Carte style={{ borderColor: 'rgba(217,181,108,0.22)' }}>
+      <Carte style={{ borderColor: C.orBord }}>
         <T style={{ fontFamily: F.serif, fontSize: 24 }} nb={2}>{o.libelle || 'Opération'}</T>
         <Doux>{memes.length > 1 ? `${memes.length} opérations, ${eur(Math.abs(total))} en tout` : `${eur(o.montant, true)} le ${leJour(o.date)}`}</Doux>
       </Carte>

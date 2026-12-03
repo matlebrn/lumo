@@ -20,7 +20,7 @@ function Choix<K extends string>({ titre, options, valeur, onChange }: { titre: 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {options.map(([k, nom]) => (
           <Pressable key={k} onPress={() => onChange(k)} accessibilityRole="radio" accessibilityState={{ selected: valeur === k }}
-            style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: valeur === k ? C.or : C.trait, backgroundColor: valeur === k ? 'rgba(217,181,108,0.14)' : C.carte }}>
+            style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: valeur === k ? C.or : C.trait, backgroundColor: valeur === k ? C.orVoile : C.carte }}>
             <Text style={{ color: valeur === k ? C.orClair : C.texte, fontFamily: F.sansMoyen, fontSize: 14.5 }}>{nom}</Text>
           </Pressable>
         ))}

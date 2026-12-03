@@ -7,19 +7,24 @@ import { t } from '@/i18n';
 import { STYLES } from '@/lumi/styles';
 import { useVerrou } from '@/securite/Verrou';
 import { C, F } from '@/theme';
-import { Bouton, Carte, Doux, T, Titre } from '@/ui/base';
+import { useAmbiance } from '@/ui/Ambiance';
+import { Bouton, Carte, Doux, Puces, T, Titre } from '@/ui/base';
 import { Feuille } from '@/ui/Feuille';
 
 export default function Reglages() {
   const { d, changerProfil, exemple, quitterExemple } = usePret();
   const verrou = useVerrou();
+  const amb = useAmbiance();
   const [erreur, setErreur] = useState('');
   return (
     <Feuille titre={t('reglages.titre')}>
+      <Titre>Apparence</Titre>
+      <Puces choix={[['auto', 'Automatique'], ['clair', 'Clair'], ['sombre', 'Sombre']]} valeur={amb.choix} onChange={amb.changer} />
+      <Doux style={{ fontSize: 12.5, marginTop: 8, marginBottom: 6 }}>Automatique suit le réglage de ton téléphone.</Doux>
       {verrou.disponible && (
         <Carte style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1 }}><T>{t('reglages.verrou')}</T><Doux style={{ fontSize: 13 }}>{t('reglages.verrouAide')}</Doux></View>
-          <Switch value={verrou.actif} onValueChange={(v) => { verrou.changer(v); }} trackColor={{ true: C.or, false: '#34322e' }} thumbColor={verrou.actif ? C.surOr : '#c9c5bc'} accessibilityLabel={t('reglages.verrou')} />
+          <Switch value={verrou.actif} onValueChange={(v) => { verrou.changer(v); }} trackColor={{ true: C.or, false: C.interrupteur }} thumbColor={verrou.actif ? C.surOr : C.pouce} accessibilityLabel={t('reglages.verrou')} />
         </Carte>
       )}
       <Titre>Banque</Titre>

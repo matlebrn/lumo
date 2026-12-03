@@ -1,7 +1,7 @@
 // Le bouton Lumi, présent sur chaque écran : il ouvre Lumi avec une question sur ce qu'on regarde.
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { C, F } from '@/theme';
+import { C, F, surTheme } from '@/theme';
 import { Icone } from '@/ui/Icone';
 
 export function BoutonLumi({ question, texte }: { question: string; texte?: string }) {
@@ -12,7 +12,9 @@ export function BoutonLumi({ question, texte }: { question: string; texte?: stri
     </Pressable>
   );
 }
-const s = StyleSheet.create({
-  b: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 5, paddingHorizontal: 9, borderRadius: 999, backgroundColor: 'rgba(217,181,108,0.1)', borderWidth: 1, borderColor: 'rgba(217,181,108,0.22)', alignSelf: 'flex-start' },
+const feuille_s = () => StyleSheet.create({
+  b: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 5, paddingHorizontal: 9, borderRadius: 999, backgroundColor: C.orVoile, borderWidth: 1, borderColor: C.orBord, alignSelf: 'flex-start' },
   t: { color: C.or, fontFamily: F.sansMoyen, fontSize: 12.5 },
 });
+const s = {} as ReturnType<typeof feuille_s>;
+surTheme(() => Object.assign(s, feuille_s()));

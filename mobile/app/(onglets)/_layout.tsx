@@ -30,7 +30,7 @@ export default function Onglets() {
   return (
     <Tabs screenOptions={{
       headerShown: false, tabBarActiveTintColor: C.or, tabBarInactiveTintColor: C.pale,
-      tabBarStyle: { backgroundColor: 'rgba(9,9,10,0.96)', borderTopColor: C.trait },
+      tabBarStyle: { backgroundColor: C.barre, borderTopColor: C.trait },
       tabBarLabelStyle: { fontFamily: F.sansMoyen, fontSize: 10.5 },
       tabBarBadgeStyle: { backgroundColor: C.or, color: C.surOr, fontSize: 10 },
     }}>

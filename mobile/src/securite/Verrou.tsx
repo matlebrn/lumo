@@ -4,7 +4,7 @@ import * as Auth from 'expo-local-authentication';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { t } from '@/i18n';
-import { C, F } from '@/theme';
+import { C, F, surTheme } from '@/theme';
 import { coffre } from './stockage';
 
 const CLE = 'lumo.verrou';
@@ -76,10 +76,12 @@ export function Verrou({ children }: { children: ReactNode }) {
   );
 }
 
-const s = StyleSheet.create({
+const feuille_s = () => StyleSheet.create({
   voile: { backgroundColor: C.fond, alignItems: 'center', justifyContent: 'center', gap: 18, zIndex: 100 },
   logo: { width: 120, height: 60 },
   titre: { color: C.texte, fontFamily: F.serif, fontSize: 26 },
   bouton: { backgroundColor: C.or, paddingVertical: 14, paddingHorizontal: 28, borderRadius: 16 },
   boutonTexte: { color: C.surOr, fontFamily: F.sansGras, fontSize: 16 },
 });
+const s = {} as ReturnType<typeof feuille_s>;
+surTheme(() => Object.assign(s, feuille_s()));

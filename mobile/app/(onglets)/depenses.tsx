@@ -27,7 +27,7 @@ export default function Depenses() {
   const depasses = L.filter((l) => l.depasse);
   return (
     <Ecran titre="Dépenses" sous={`Du ${leJour(s.debut)} au ${leJour(s.fin)}`}>
-      <Carte>
+      <Carte eclat>
         <Doux>Dépensé depuis ta paie</Doux>
         <Gros>{eur(total)}</Gros>
         {totalBudget > 0 && <Doux>sur un budget de {eur(totalBudget)} · {total <= totalBudget ? `il reste ${eur(totalBudget - total)}` : `dépassé de ${eur(total - totalBudget)}`}</Doux>}

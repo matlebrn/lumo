@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { eur, MOIS_COURT, moisLong, majuscule, t } from '@/i18n';
-import { C, F, ton as TON } from '@/theme';
+import { C, F, ton as TON, surTheme } from '@/theme';
 
 export function Jauge({ note, ton, taille = 104 }: { note: number; ton: 'bon' | 'alerte' | 'rouge'; taille?: number }) {
   const r = 46, c = 2 * Math.PI * r, part = Math.max(0.02, note / 100);
@@ -62,11 +62,11 @@ export function BarresMois({ mois }: { mois: MoisBilan[] }) {
     <View onLayout={mesure}>
       <View>
         <Svg width={W} height={HT} accessibilityLabel={t('analyse.rentreSort')}>
-          <Line x1={0} x2={W} y1={HT - bas} y2={HT - bas} stroke="rgba(255,255,255,0.08)" />
+          <Line x1={0} x2={W} y1={HT - bas} y2={HT - bas} stroke={C.grille} />
           {L.map((x, i) => {
             const x0 = i * col + (col - 2 * lb - 2) / 2, op = x.enCours ? 0.45 : i === sel ? 1 : 0.7;
             return [
-              i === sel ? <Rect key={`f${i}`} x={i * col + 1} y={0} width={col - 2} height={HT - bas + 2} rx={8} fill="rgba(255,255,255,0.04)" /> : null,
+              i === sel ? <Rect key={`f${i}`} x={i * col + 1} y={0} width={col - 2} height={HT - bas + 2} rx={8} fill={C.survol} /> : null,
               barre(x0, x.entrees, C.or, op, `e${i}`), barre(x0 + lb + 2, x.sorties, C.sorties, op, `s${i}`),
               <SvgText key={`t${i}`} x={i * col + col / 2} y={HT - 5} textAnchor="middle" fontSize={10.5} fill={i === sel ? C.texte : C.pale} fontFamily={F.sans}>{MOIS_COURT[+x.mois.slice(5, 7) - 1].charAt(0).toUpperCase()}</SvgText>,
             ];
@@ -108,12 +108,12 @@ export function Courbe({ avec, sans, coussin, mois }: { avec: number[]; sans: nu
       <View onStartShouldSetResponder={() => true} onResponderGrant={(e) => suivre(e.nativeEvent.locationX)} onResponderMove={(e) => suivre(e.nativeEvent.locationX)} onResponderRelease={() => setK(null)}>
         <Svg width={W} height={HT} accessibilityLabel="Évolution prévue de ton argent">
           <Defs><LinearGradient id="voile" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={C.or} stopOpacity={0.28} /><Stop offset="1" stopColor={C.or} stopOpacity={0} /></LinearGradient></Defs>
-          {lo < 0 && <Line x1={0} x2={W} y1={Y(0)} y2={Y(0)} stroke="rgba(231,147,130,0.55)" />}
-          {coussin > 0 && <Line x1={0} x2={W} y1={Y(coussin)} y2={Y(coussin)} stroke="rgba(217,181,108,0.4)" strokeDasharray="2 4" />}
+          {lo < 0 && <Line x1={0} x2={W} y1={Y(0)} y2={Y(0)} stroke={C.moins} />}
+          {coussin > 0 && <Line x1={0} x2={W} y1={Y(coussin)} y2={Y(coussin)} stroke={C.or} strokeDasharray="2 4" />}
           <Path d={`${chemin(avec)}L${X(h)} ${Y(lo)}L0 ${Y(lo)}Z`} fill="url(#voile)" />
           {ecart && <Path d={chemin(sans)} fill="none" stroke={C.pale} strokeWidth={1.5} strokeDasharray="4 4" />}
           <Path d={chemin(avec)} fill="none" stroke={C.or} strokeWidth={2.2} strokeLinejoin="round" />
-          {k != null && <><Line x1={X(k)} x2={X(k)} y1={haut - 4} y2={HT - bas} stroke="rgba(246,227,176,0.5)" /><Circle cx={X(k)} cy={Y(avec[k])} r={4.5} fill={C.orClair} /></>}
+          {k != null && <><Line x1={X(k)} x2={X(k)} y1={haut - 4} y2={HT - bas} stroke={C.orClair} /><Circle cx={X(k)} cy={Y(avec[k])} r={4.5} fill={C.orClair} /></>}
         </Svg>
       </View>
       <View style={g.lectureCourbe}>
@@ -124,7 +124,7 @@ export function Courbe({ avec, sans, coussin, mois }: { avec: number[]; sans: nu
   );
 }
 
-const g = StyleSheet.create({
+const feuille_g = () => StyleSheet.create({
   axe: { color: C.pale, fontFamily: F.sans, fontSize: 11 },
   legende: { flexDirection: 'row', gap: 16, marginTop: 8 },
   leg: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -137,3 +137,5 @@ const g = StyleSheet.create({
   val: { color: C.texte, fontFamily: F.sansGras, fontSize: 15.5, fontVariant: ['tabular-nums'] },
   lectureCourbe: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, minHeight: 20 },
 });
+const g = {} as ReturnType<typeof feuille_g>;
+surTheme(() => Object.assign(g, feuille_g()));

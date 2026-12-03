@@ -21,7 +21,7 @@ export default function Prevision() {
   const fin = sim.avec[k], gain = fin - sim.solde, grand = Math.max(m.revenus, m.fixes + m.courant, 1);
   return (
     <Ecran titre={t('prevision.titre')}>
-      <Carte>
+      <Carte eclat>
         <Doux>{t('prevision.dansXTu', { d: duree(k) })}</Doux>
         {ouvert ? <Gros>{eur(fin)}</Gros> : <Gros style={{ color: C.pale }}>•••• €</Gros>}
         {ouvert && <T style={{ color: gain >= 0 ? C.plus : C.moins, fontSize: 14.5 }}>{t('prevision.parRapport', { v: eur(gain, true) })}</T>}
@@ -34,7 +34,7 @@ export default function Prevision() {
 
       <Titre>{t('prevision.chaqueMois')}</Titre>
       <Carte style={{ gap: 10 }}>
-        {[[t('prevision.revenus'), m.revenus, C.or], [t('prevision.fixes'), m.fixes, '#55514a'], [t('prevision.courantes'), m.courant, '#55514a']].map(([nom, v, coul]) => (
+        {[[t('prevision.revenus'), m.revenus, C.or], [t('prevision.fixes'), m.fixes, C.neutre], [t('prevision.courantes'), m.courant, C.neutre]].map(([nom, v, coul]) => (
           <View key={nom as string}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}><T style={{ fontSize: 14.5 }}>{nom}</T><T style={{ fontSize: 14.5 }}>{eur(v as number)}</T></View>
             <Rail part={(v as number) / grand} couleur={coul as string} />

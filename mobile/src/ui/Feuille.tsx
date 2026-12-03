@@ -11,7 +11,7 @@ import { s } from './base';
 export function Feuille({ titre, children, pied }: { titre: string; children: ReactNode; pied?: ReactNode }) {
   const bas = useSafeAreaInsets().bottom;
   return (
-    <View style={{ flex: 1, backgroundColor: '#0E0D10' }}>
+    <View style={{ flex: 1, backgroundColor: C.feuille }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 18, paddingBottom: 6 }}>
         <Text style={{ color: C.texte, fontFamily: F.serif, fontSize: 28, flex: 1 }} numberOfLines={1}>{titre}</Text>
         <Pressable style={s.rond} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityLabel={t('commun.fermer')} accessibilityRole="button">

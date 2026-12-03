@@ -53,7 +53,7 @@ export default function Aujourdhui() {
       <Renouvellements sessions={d.sessions} />
       {alertes.map((a, i) => <Avis key={i} ton={a.ton}>{texteAlerte(a)}</Avis>)}
 
-      <Carte>
+      <Carte eclat>
         <Doux>{t('aujourdhui.surComptes')}</Doux>
         <Gros>{eur(cv.total)}</Gros>
         {cv.variation != null && <T style={{ color: cv.variation >= 0 ? C.plus : C.moins, fontSize: 14.5 }}>{t('aujourdhui.enSixMois', { v: eur(cv.variation, true) })}</T>}

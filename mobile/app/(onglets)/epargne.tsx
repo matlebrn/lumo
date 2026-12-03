@@ -34,7 +34,7 @@ export default function Epargne() {
 
   return (
     <Ecran titre="Épargne">
-      <Carte>
+      <Carte eclat>
         <Doux>Ton épargne</Doux>
         <Gros>{eur(total)}</Gros>
         <View style={{ flexDirection: 'row', marginTop: 10 }}>
@@ -110,7 +110,7 @@ export default function Epargne() {
                 <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
                   {[20, 50, 100].map((v) => (
                     <Pressable key={v} disabled={occupe === o.id} onPress={() => verser(o.id, o.deja, v)} accessibilityRole="button" accessibilityLabel={`Ajouter ${v} euros`}
-                      style={{ flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 999, backgroundColor: 'rgba(217,181,108,0.12)', borderWidth: 1, borderColor: 'rgba(217,181,108,0.25)', opacity: occupe === o.id ? 0.5 : 1 }}>
+                      style={{ flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 999, backgroundColor: C.orVoile, borderWidth: 1, borderColor: C.orBord, opacity: occupe === o.id ? 0.5 : 1 }}>
                       <Text style={{ color: C.or, fontFamily: F.sansGras, fontSize: 13.5 }}>+{v} €</Text>
                     </Pressable>
                   ))}
