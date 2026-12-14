@@ -16,7 +16,8 @@
     user: null, exemple: false, vue: 'aujourdhui', horizon: 36,
     d: null, sim: null, analyse: null,
     porte: { mode: 'entree', email: '', mdp: '', erreur: '', attente: false },
-    depart: { mode: 'choix', erreur: '' },
+    depart: { mode: 'prenom', erreur: '' },
+    foyer: null, liaison: null, choixJoint: null,
     feuille: null, fil: [], lumiAttente: false, banques: null,
     analyseVue: 'bilan', filtreOps: 'tout', nbOps: 60, moisSel: null,
   };
@@ -125,6 +126,7 @@
   }
   async function charger() {
     if (S.exemple) {
+      S.foyer = null;
       if (!S.d) { // l'exemple ne propose pas d'ajouter ce qu'il suit déjà
         S.d = exemple();
         S.d.profil.ignores = M.analyser(S.d.operations, []).suggestions.map((x) => x.cle);
@@ -154,7 +156,15 @@
       comptes: c.data, flux: f.data, projets: pr.data, operations, sessions: se.data || [],
       classements: Object.fromEntries(((cl && cl.data) || []).map((x) => [x.cle, x.categorie])),
     };
+    await chargerFoyer();
     calculer();
+  }
+  // le foyer : le couple lié par un code (voir la migration foyer_a_deux)
+  async function chargerFoyer() {
+    try {
+      const r = await sb.from('foyer_membres').select('foyer_id,user_id,prenom');
+      S.foyer = !r.error && r.data && r.data.length ? { id: r.data[0].foyer_id, membres: r.data } : null;
+    } catch { S.foyer = null; }
   }
   const pourBase = (table, r) => { // nombres propres avant d'écrire
     const o = { ...r };
@@ -872,16 +882,122 @@
         <button class="bouton">Voir ma prévision</button>
       </form>
       <button class="bouton discret" data-a="depart" data-m="choix">Retour</button></div>`;
-    return `<div class="porte">${LOGO}
+    if (dp.mode === 'prenom') return `<div class="porte">${LOGO}
       <h1>Bienvenue <em>sur Lumo.</em></h1>
       <p class="accroche">Pour prévoir, Lumo a besoin de savoir ce que tu as, ce qui rentre et ce qui sort.</p>
       ${err}
       <label class="champ"><span>Ton prénom</span><div class="saisie"><input id="prenom" autocomplete="given-name" value="${esc(S.d.profil.prenom || '')}"></div></label>
-      <div class="types">
-        <button data-a="depart-banque"><div class="ico">${I.credit}</div><div><b>Connecter ma banque</b><span>Lumo lit tes comptes et repère tout seul tes revenus et tes dépenses.</span></div></button>
-        <button data-a="depart" data-m="chiffres"><div class="ico">${I.budget}</div><div><b>Saisir mes chiffres</b><span>Quatre chiffres suffisent pour une première prévision.</span></div></button>
-      </div>
+      <button class="bouton" data-a="depart-continuer">Continuer</button>
       ${sansCompte() ? '' : '<button class="bouton discret" data-a="deconnexion">Me déconnecter</button>'}</div>`;
+    if (dp.mode === 'mode') return `<div class="porte">
+      <h1>Tu utilises Lumo <em>comment ?</em></h1>
+      <p class="accroche">Seul, ou à deux avec un compte commun.</p>
+      <div class="types">
+        <button data-a="depart-seul"><div class="ico">${I.aujourdhui}</div><div><b>Seul</b><span>Tes comptes, rien que pour toi.</span></div></button>
+        <button data-a="depart-plusieurs"><div class="ico">${I.projets}</div><div><b>À plusieurs</b><span>Vous liez vos téléphones et partagez un compte commun.</span></div></button>
+      </div>
+      <button class="bouton discret" data-a="depart" data-m="prenom">Retour</button></div>`;
+    return `<div class="porte">${LOGO}
+      <h1>Pour continuer, <em>connecte ta banque.</em></h1>
+      <p class="accroche">Lumo lit tes comptes et repère tout seul tes revenus et tes dépenses.</p>
+      ${err}
+      <div class="types mis-en-avant">
+        <button data-a="depart-banque"><div class="ico">${I.credit}</div><div><b>Connecter ma banque</b><span>Lumo lit tes comptes et repère tout seul tes revenus et tes dépenses.</span></div></button>
+      </div>
+      <button class="bouton discret" data-a="depart" data-m="chiffres" style="margin-top:14px">Je préfère saisir mes chiffres</button>
+      <button class="bouton discret" data-a="depart" data-m="mode" style="padding-top:0">Retour</button></div>`;
+  }
+
+  /* ---------- à deux : le code, puis le compte joint ---------- */
+  const mesComptesBanque = () => S.d.comptes.filter((c) => S.user && c.user_id === S.user.id && c.source === 'banque' && c.type === 'courant');
+  const ERREURS_LIAISON = [[/code_invalide/, 'Ce code est incorrect ou a expiré. Demande-en un nouveau.'], [/foyer_complet/, 'Ce foyer est déjà à deux.'], [/deja_en_couple/, 'Ce téléphone est déjà lié à quelqu’un.'], [/fetch|network/i, 'Pas de connexion. Réessaie.']];
+  const erreurLiaison = (m) => (ERREURS_LIAISON.find(([re]) => re.test(m || '')) || [0, 'Ça n’a pas marché. Réessaie.'])[1];
+  const aideCode = (L) => { const k = Math.max(0, Math.round((L.expire - Date.now()) / 1000)); return `Valable encore ${String(Math.floor(k / 60)).padStart(2, '0')}:${String(k % 60).padStart(2, '0')}. On passe à la suite dès que l’autre l’a saisi.`; };
+  function vueLiaison() {
+    const L = S.liaison, err = L.erreur ? `<p class="erreur">${esc(L.erreur)}</p>` : '';
+    if (L.mode === 'role') return `<div class="porte">
+      <h1>Qui donne <em>le code ?</em></h1>
+      <p class="accroche">L’un de vous deux affiche un code, l’autre le tape sur son téléphone.</p>
+      <div class="types">
+        <button data-a="liaison-role" data-m="transmettre"><div class="ico">${I.envoyer}</div><div><b>Je transmets</b><span>Je reçois un code et je le donne à l’autre personne.</span></div></button>
+        <button data-a="liaison-role" data-m="recevoir"><div class="ico">${I.budget}</div><div><b>Je reçois</b><span>Je tape le code que l’autre me donne.</span></div></button>
+      </div>
+      <button class="bouton discret" data-a="liaison-retour">Retour</button></div>`;
+    if (L.mode === 'transmettre') {
+      const expire = !!L.code && Date.now() >= L.expire;
+      return `<div class="porte">
+        <h1>Donne ce code <em>à l’autre personne.</em></h1>
+        <div class="code-grand">${L.code ? `<span class="${expire ? 'expire' : ''}">${L.code.slice(0, 3)} ${L.code.slice(3)}</span>` : (L.erreur ? '' : '…')}</div>
+        ${L.code && !expire ? `<p class="accroche" id="code-aide">${aideCode(L)}</p>` : ''}
+        ${expire ? '<p class="accroche">Ce code a expiré.</p>' : ''}
+        ${err}
+        ${expire || L.erreur ? '<button class="bouton" data-a="liaison-nouveau-code" style="margin-bottom:10px">Nouveau code</button>' : ''}
+        <button class="bouton discret" data-a="liaison-retour">Retour</button></div>`;
+    }
+    return `<div class="porte">
+      <h1>Tape le code <em>de l’autre personne.</em></h1>
+      <p class="accroche">Celle ou celui qui transmet voit un code à 6 chiffres sur son téléphone.</p>
+      <form data-form="rejoindre">${err}
+        <label class="champ"><div class="saisie"><input class="champ-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000"></div></label>
+        <button class="bouton" ${L.attente ? 'disabled' : ''}>${L.attente ? '…' : 'Me connecter'}</button></form>
+      <button class="bouton discret" data-a="liaison-retour">Retour</button></div>`;
+  }
+  let tCode = null, tVerif = null;
+  function arreterCode() { clearInterval(tCode); clearInterval(tVerif); tCode = tVerif = null; }
+  async function demanderCode() {
+    arreterCode();
+    const L = S.liaison; if (!L) return;
+    L.mode = 'transmettre'; L.code = null; L.erreur = ''; afficher();
+    const { data, error } = await sb.rpc('generer_code', { p_prenom: S.d.profil.prenom || null });
+    if (S.liaison !== L || L.mode !== 'transmettre') return; // la personne est repartie entre-temps
+    if (error) { L.erreur = erreurLiaison(error.message); return afficher(); }
+    L.code = data; L.expire = Date.now() + 600e3; afficher();
+    tCode = setInterval(() => {
+      if (S.liaison !== L || L.mode !== 'transmettre') return arreterCode();
+      if (Date.now() >= L.expire) { arreterCode(); return afficher(); }
+      const el = $('#code-aide'); if (el) el.textContent = aideCode(L);
+    }, 1000);
+    tVerif = setInterval(async () => { // l'autre a tapé le code : on passe à la suite
+      await chargerFoyer();
+      if (S.liaison === L && S.foyer && S.foyer.membres.length >= 2) finirLiaison();
+    }, 3000);
+  }
+  async function rejoindre(f) {
+    const L = S.liaison, code = f.elements.code.value.replace(/[^0-9]/g, '');
+    if (code.length !== 6) { L.erreur = 'Le code a 6 chiffres.'; return afficher(); }
+    L.attente = true; L.erreur = ''; afficher();
+    const { error } = await sb.rpc('rejoindre_foyer', { p_code: code, p_prenom: S.d.profil.prenom || null });
+    L.attente = false;
+    if (error) { L.erreur = erreurLiaison(error.message); return afficher(); }
+    await chargerFoyer(); finirLiaison();
+  }
+  function finirLiaison() {
+    arreterCode();
+    const retour = S.liaison && S.liaison.retour; S.liaison = null;
+    if (retour === 'depart') S.depart = { mode: 'choix', erreur: '' };
+    else if (mesComptesBanque().length) S.choixJoint = { sel: (mesComptesBanque().find((c) => c.partage) || {}).id || null, erreur: '' };
+    afficher(); window.scrollTo(0, 0); dire('Vous êtes liés.');
+  }
+  function vueChoixJoint() {
+    const J = S.choixJoint, L = mesComptesBanque();
+    return `<div class="porte">
+      <h1>Lequel est <em>le compte joint ?</em></h1>
+      <p class="accroche">Choisis-le uniquement si c’est toi qui l’as connecté. Votre compte joint apparaîtra chez vous deux.</p>
+      ${J.erreur ? `<p class="erreur">${esc(J.erreur)}</p>` : ''}
+      <div class="types">${L.map((c) => `<button data-a="joint-choisir" data-id="${esc(c.id)}" class="${J.sel === c.id ? 'actif' : ''}"><div class="ico">${I.credit}</div><div><b>${esc(c.nom)}</b><span>${esc(c.banque || 'Banque')} · ${eur(c.solde)}</span></div></button>`).join('')}</div>
+      <button class="bouton" data-a="joint-valider" style="margin-top:18px" ${J.attente ? 'disabled' : ''}>${J.sel ? 'Valider le compte joint' : 'Aucun compte joint ici'}</button></div>`;
+  }
+  async function validerJoint() {
+    const J = S.choixJoint; if (!J) return;
+    if (!S.foyer) { S.choixJoint = null; return afficher(); }
+    J.attente = true; J.erreur = ''; afficher();
+    try {
+      const a = await sb.from('comptes').update({ partage: false, foyer_id: null }).eq('user_id', S.user.id).eq('partage', true);
+      if (a.error) throw a.error;
+      if (J.sel) { const b = await sb.from('comptes').update({ partage: true, foyer_id: S.foyer.id }).eq('id', J.sel); if (b.error) throw b.error; }
+      const choisi = J.sel; S.choixJoint = null; await charger(); afficher(); window.scrollTo(0, 0);
+      dire(choisi ? 'Compte joint enregistré.' : 'C’est noté.');
+    } catch (e) { console.error(e); J.attente = false; J.erreur = 'Enregistrement impossible. Réessaie.'; afficher(); }
   }
   async function soumettreDepart(f) {
     const v = (k) => M.n(f.querySelector(`[data-f="${k}"]`).value);
@@ -991,6 +1107,10 @@
       <button class="bouton second" data-a="enregistrer-reglages">Enregistrer</button>
       <div class="titre"><span>Comptes</span><button data-a="nouveau-compte">Ajouter</button></div>
       <div class="carte serree">${d.comptes.length ? d.comptes.map((c) => `<button class="ligne" data-a="compte" data-id="${c.id}"><div class="corps"><div class="nom">${esc(c.nom)}</div><div class="detail">${c.source === 'banque' ? esc(c.banque || 'Banque') : 'Saisi à la main'}${c.inclus ? '' : ' · hors prévision'}</div></div><div class="somme">${eur(c.solde)}</div></button>`).join('') : '<p class="vide">Aucun compte.</p>'}</div>
+      ${S.exemple ? '' : `<div class="titre"><span>Couple</span></div>
+      ${S.foyer ? `<p class="doux" style="margin:0 4px 12px">${S.foyer.membres.length > 1 ? `Vous êtes liés : ${S.foyer.membres.map((m) => esc(m.prenom || 'Une personne')).join(' et ')}.` : 'En attente de l’autre personne.'}</p>
+      ${S.foyer.membres.length > 1 ? '' : '<button class="bouton second" data-a="lier-couple">Afficher un code</button><div style="height:10px"></div>'}
+      <button class="bouton second" data-a="choisir-joint">Choisir le compte joint</button>` : '<button class="bouton second" data-a="lier-couple">Lier mon couple</button>'}`}
       <div class="titre"><span>Banque</span></div>
       ${S.exemple ? '<p class="note" style="margin-top:0">La connexion bancaire s’active avec un compte Lumo.</p>' : `
       ${d.sessions.length ? `<div class="carte serree">${d.sessions.map((s) => `<div class="ligne"><div class="corps"><div class="nom">${esc(s.bank)}</div><div class="detail">${s.status === 'AUTHORIZED' ? `Mise à jour ${ilYA(s.last_sync)}` : 'Accès expiré : reconnecte ta banque'}${s.error ? ` · ${esc(s.error)}` : ''}</div></div><button class="etiquette rouge" data-a="retirer-banque" data-id="${esc(s.session_id)}">Retirer</button></div>`).join('')}</div>
@@ -1035,6 +1155,8 @@
     const app = $('#app');
     if (!S.user && !S.exemple) { app.innerHTML = !accueilVu() ? vueAccueil() : CONNEXION_PUBLIQUE || S.porteForcee ? vuePorte() : vueEntree(); return; }
     if (!S.d) return;
+    if (S.liaison) { app.innerHTML = vueLiaison(); return; }
+    if (S.choixJoint) { app.innerHTML = vueChoixJoint(); return; }
     if (!S.exemple && !S.d.profil.pret) { app.innerHTML = vueDepart(); return; }
     const n = suggestions().length + aClasserGroupes().length;
     app.innerHTML = VUES[S.vue]() + `<nav class="onglets"><div>${ONGLETS.map(([v, t]) => `<button data-a="onglet" data-v="${v}" class="${S.vue === v ? 'actif' : ''}" ${S.vue === v ? 'aria-current="page"' : ''}>${I[v]}${t}${v === 'analyse' && n ? `<span class="pastille">${n}</span>` : ''}${v === 'aujourdhui' && S.alertes && S.alertes.length && S.vue !== v ? `<span class="pastille rouge">${S.alertes.length}</span>` : ''}</button>`).join('')}</div></nav>`;
@@ -1096,6 +1218,27 @@
     deconnexion: async () => { await sb.auth.signOut(); },
     depart: (el) => { const p = $('#prenom'); if (p) S.d.profil.prenom = p.value.trim(); S.depart = { mode: el.dataset.m, erreur: '' }; afficher(); window.scrollTo(0, 0); },
     'depart-banque': async () => { const p = $('#prenom'); if (p) S.d.profil.prenom = p.value.trim(); ouvrirBanques(); },
+    'depart-continuer': async () => {
+      const p = $('#prenom'), v = p ? p.value.trim() : '';
+      if (!v) { S.depart.erreur = 'Indique ton prénom pour continuer.'; return afficher(); }
+      S.d.profil.prenom = v; S.depart = { mode: 'mode', erreur: '' };
+      ecrireProfil({ prenom: v }).catch(() => {});
+      afficher(); window.scrollTo(0, 0);
+    },
+    'depart-seul': () => { S.depart = { mode: 'choix', erreur: '' }; afficher(); window.scrollTo(0, 0); },
+    'depart-plusieurs': () => { S.liaison = { mode: 'role', retour: 'depart', erreur: '' }; afficher(); window.scrollTo(0, 0); },
+    'lier-couple': () => { S.feuille = null; afficherFeuille(); S.liaison = { mode: 'role', retour: 'app', erreur: '' }; afficher(); window.scrollTo(0, 0); },
+    'liaison-role': (el) => { if (el.dataset.m === 'transmettre') return demanderCode(); S.liaison.mode = 'recevoir'; S.liaison.erreur = ''; afficher(); },
+    'liaison-nouveau-code': () => demanderCode(),
+    'liaison-retour': () => {
+      const L = S.liaison; arreterCode();
+      if (L.mode !== 'role') { L.mode = 'role'; L.erreur = ''; return afficher(); }
+      S.liaison = null; if (L.retour === 'depart') S.depart = { mode: 'mode', erreur: '' };
+      afficher(); window.scrollTo(0, 0);
+    },
+    'choisir-joint': () => { S.feuille = null; afficherFeuille(); S.choixJoint = { sel: (mesComptesBanque().find((c) => c.partage) || {}).id || null, erreur: '' }; afficher(); window.scrollTo(0, 0); },
+    'joint-choisir': (el) => { S.choixJoint.sel = S.choixJoint.sel === el.dataset.id ? null : el.dataset.id; afficher(); },
+    'joint-valider': () => validerJoint(),
     idee: (el) => demanderLumi(el.textContent),
 
     /* analyse */
@@ -1209,6 +1352,7 @@
     const quoi = f.dataset.form;
     if (quoi === 'porte') soumettrePorte(f);
     if (quoi === 'depart') soumettreDepart(f);
+    if (quoi === 'rejoindre') rejoindre(f);
     if (quoi === 'lumi') { const q = f.q.value; f.q.value = ''; demanderLumi(q); }
     if (quoi === 'code') (async () => {
       S.porte.attente = true; afficher();
@@ -1244,7 +1388,7 @@
     if (u && S.user && u.id === S.user.id) return;
     S.user = u;
     if (!u) {
-      S.d = S.exemple ? S.d : null; S.fil = []; S.feuille = null; afficherFeuille(); S.depart = { mode: 'choix', erreur: '' }; afficher();
+      S.d = S.exemple ? S.d : null; S.fil = []; S.feuille = null; afficherFeuille(); S.depart = { mode: 'prenom', erreur: '' }; S.liaison = null; S.choixJoint = null; S.foyer = null; afficher();
       if (!S.exemple && !CONNEXION_PUBLIQUE && !S.porteForcee && accueilVu()) ouvrirEspace();
       return;
     }
@@ -1254,7 +1398,7 @@
       const retour = new URLSearchParams(location.search).get('banque');
       if (retour) {
         history.replaceState(null, '', location.pathname);
-        if (retour === 'ok') { if (!S.d.profil.pret) await ecrireProfil({ pret: true }); dire('Banque connectée.'); }
+        if (retour === 'ok') { if (!S.d.profil.pret) await ecrireProfil({ pret: true }); dire('Banque connectée.'); if (S.foyer && mesComptesBanque().length) S.choixJoint = { sel: (mesComptesBanque().find((c) => c.partage) || {}).id || null, erreur: '' }; }
         else dire(retour === 'annulee' ? 'Connexion à la banque annulée.' : 'La connexion à la banque a échoué. Réessaie.');
       }
       afficher();
